@@ -81,3 +81,8 @@ node --test tests/nui.test.cjs
 ```
 
 The tests simulate the game and inventory APIs. On a staging server, check both directions, verify that one crossing spends exactly ten units and try leaving a restricted area before the grace period expires. Test the instructor and admin views with separate characters.
+
+<p align="center">
+  <a href="https://github.com/jonathan0626#fivem-scripts"><picture><source media="(max-width: 720px)" srcset="./docs/images/j-tech/all-mobile.svg"><img width="100%" src="./docs/images/j-tech/all.svg" alt="J-Tech Scripts — All 12 FiveM scripts"></picture></a><br>
+  <a href="https://github.com/jonathan0626/jonathan_blips"><picture><source media="(max-width: 720px)" srcset="./docs/images/j-tech/blips-mobile.svg"><img width="33.33%" src="./docs/images/j-tech/blips.svg" alt="Map Blips — GPS waypoints"></picture></a><a href="https://github.com/jonathan0626/jonathan_squad"><picture><source media="(max-width: 720px)" srcset="./docs/images/j-tech/squad-mobile.svg"><img width="33.33%" src="./docs/images/j-tech/squad.svg" alt="Squad HQ — Teams and rankings"></picture></a><a href="https://github.com/jonathan0626/jonathan_bike"><picture><source media="(max-width: 720px)" srcset="./docs/images/j-tech/bike-mobile.svg"><img width="33.33%" src="./docs/images/j-tech/bike.svg" alt="Portable Bikes — Vehicle durability"></picture></a>
+</p>

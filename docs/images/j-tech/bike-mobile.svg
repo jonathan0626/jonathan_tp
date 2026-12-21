@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="402" height="348" viewBox="0 0 134 116">
+<title>Portable Bikes — Vehicle durability</title>
+<defs>
+<linearGradient id="ink" x2=".96" y2="1">
+<stop stop-color="#172d49"/><stop offset="1" stop-color="#0b1629"/>
+</linearGradient>
+<linearGradient id="line" x2=".8" y2="1">
+<stop stop-color="#66E7D5" stop-opacity=".6"/><stop offset=".57" stop-color="#436387" stop-opacity=".83"/><stop offset="1" stop-color="#2a4466"/>
+</linearGradient>
+<linearGradient id="glass" x1=".18" x2=".8" y2="1">
+<stop stop-color="#66E7D5" stop-opacity=".88"/><stop offset=".6" stop-color="#66E7D5" stop-opacity=".4"/><stop offset="1" stop-color="#66E7D5" stop-opacity=".08"/>
+</linearGradient>
+<linearGradient id="edge" x2=".75" y2=".9">
+<stop stop-color="#fff"/><stop offset=".85" stop-color="#66E7D5"/>
+</linearGradient>
+<radialGradient id="halo">
+<stop stop-color="#66E7D5" stop-opacity=".21"/><stop offset="1" stop-color="#66E7D5" stop-opacity="0"/>
+</radialGradient>
+</defs><rect x="4.8" y="4.8" width="124.4" height="106.4" rx="15" fill="url(#ink)" stroke="url(#line)" stroke-width="1.35"/><ellipse cx="67.0" cy="47" rx="44" ry="39" fill="url(#halo)"/><g transform="translate(41.72 18.72) scale(0.79)" color="#66E7D5" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="43" r="11" fill="#0e2142" stroke="currentColor" stroke-width="3"/><circle cx="50" cy="43" r="11" fill="#0e2142" stroke="currentColor" stroke-width="3"/><path d="M15 43 25 23 33 43Z M25 23H43L33 43 M25 23 22 16 M16 16H28 M50 43 40 12H49Q57 12 52 18" fill="none" stroke="url(#edge)" stroke-width="3.4"/><circle cx="33" cy="43" r="3" fill="#effaff" stroke="currentColor" stroke-width="2.5"/></g><path transform="translate(105 17) scale(0.78125)" d="M2 14 14 2M3 2H14V13" fill="none" stroke="#66E7D5" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/><path fill="#f5f9ff" transform="translate(40.400 94) scale(0.0200000 -0.0200000)" d="M77 0V710H348Q479 710 547 664Q616 618 616 518Q616 473 598 440Q579 407 544 388Q509 369 460 366L459 368Q549 364 598 318Q646 272 646 195Q646 97 578 49Q509 0 383 0ZM217 116H376Q435 116 469 140Q504 164 504 211Q504 258 470 283Q435 308 376 308H217ZM217 414H344Q404 414 439 437Q474 460 474 504Q474 550 440 572Q406 594 344 594H217ZM740 0V535H878V0ZM738 604V720H881V604ZM987 0V710H1125V303L1335 535H1503L1294 313L1510 0H1357L1205 233L1125 149V0ZM1833 -12Q1752 -12 1692 22Q1632 57 1600 120Q1567 183 1567 267Q1567 352 1600 414Q1632 477 1692 512Q1751 547 1831 547Q1908 547 1967 512Q2025 478 2056 414Q2088 349 2088 259V230H1710Q1714 162 1747 129Q1780 95 1835 95Q1875 95 1902 113Q1930 131 1941 165L2081 157Q2059 78 1993 33Q1927 -12 1833 -12ZM1710 318H1946Q1943 381 1911 411Q1880 441 1831 441Q1781 441 1749 410Q1717 378 1710 318ZM2390 -12Q2306 -12 2251 11Q2197 34 2169 75Q2141 116 2137 168L2278 174Q2285 134 2310 112Q2336 90 2390 90Q2433 90 2456 104Q2478 118 2478 147Q2478 164 2470 176Q2462 188 2438 196Q2414 205 2368 213Q2285 228 2239 248Q2192 269 2173 300Q2154 331 2154 377Q2154 453 2213 500Q2271 547 2386 547Q2465 547 2515 523Q2566 498 2592 457Q2618 416 2622 365L2483 359Q2482 384 2471 404Q2460 423 2439 434Q2418 445 2384 445Q2341 445 2319 428Q2297 411 2297 382Q2297 361 2306 348Q2315 335 2337 327Q2359 318 2397 312Q2481 300 2530 279Q2579 258 2600 226Q2621 194 2621 149Q2621 71 2558 30Q2496 -12 2390 -12Z"/></svg>

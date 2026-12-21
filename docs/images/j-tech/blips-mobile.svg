@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="402" height="348" viewBox="0 0 134 116">
+<title>Map Blips — GPS waypoints</title>
+<defs>
+<linearGradient id="ink" x2=".96" y2="1">
+<stop stop-color="#172d49"/><stop offset="1" stop-color="#0b1629"/>
+</linearGradient>
+<linearGradient id="line" x2=".8" y2="1">
+<stop stop-color="#67DAFF" stop-opacity=".6"/><stop offset=".57" stop-color="#436387" stop-opacity=".83"/><stop offset="1" stop-color="#2a4466"/>
+</linearGradient>
+<linearGradient id="glass" x1=".18" x2=".8" y2="1">
+<stop stop-color="#67DAFF" stop-opacity=".88"/><stop offset=".6" stop-color="#67DAFF" stop-opacity=".4"/><stop offset="1" stop-color="#67DAFF" stop-opacity=".08"/>
+</linearGradient>
+<linearGradient id="edge" x2=".75" y2=".9">
+<stop stop-color="#fff"/><stop offset=".85" stop-color="#67DAFF"/>
+</linearGradient>
+<radialGradient id="halo">
+<stop stop-color="#67DAFF" stop-opacity=".21"/><stop offset="1" stop-color="#67DAFF" stop-opacity="0"/>
+</radialGradient>
+</defs><rect x="4.8" y="4.8" width="124.4" height="106.4" rx="15" fill="url(#ink)" stroke="url(#line)" stroke-width="1.35"/><ellipse cx="67.0" cy="47" rx="44" ry="39" fill="url(#halo)"/><g transform="translate(41.72 18.72) scale(0.79)" color="#67DAFF" stroke-linecap="round" stroke-linejoin="round"><path d="M25 52C-8 57 8 63 32 62S69 55 39 52" fill="none" stroke="url(#edge)" stroke-width="2.2"/><path d="M32 54C27 48 11 34 11 24A21 21 0 1 1 53 24C53 34 37 48 32 54Z" fill="url(#glass)" stroke="currentColor" stroke-width="2.5"/><circle cx="32" cy="24" r="8.5" fill="#0e2142" stroke="#effaff" stroke-width="2"/><path d="M16 21Q18 10 30 8" fill="none" stroke="#effaff" stroke-width="1.7"/></g><path transform="translate(105 17) scale(0.78125)" d="M2 14 14 2M3 2H14V13" fill="none" stroke="#67DAFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9"/><path fill="#f5f9ff" transform="translate(46.330 94) scale(0.0200000 -0.0200000)" d="M77 0V710H265L454 175L643 710H831V0H691V477L517 1H390L217 477V0ZM1106 -12Q1022 -12 971 26Q919 65 919 134Q919 204 963 243Q1006 281 1094 299L1269 333Q1269 388 1244 416Q1219 443 1172 443Q1127 443 1102 423Q1076 402 1068 363L928 370Q944 456 1007 501Q1070 547 1172 547Q1288 547 1348 490Q1407 432 1407 324V135Q1407 113 1415 105Q1422 98 1437 98H1453V0Q1447 -2 1432 -3Q1418 -5 1404 -5Q1371 -5 1344 6Q1318 17 1302 43Q1287 70 1287 117L1299 108Q1290 73 1264 45Q1238 18 1198 3Q1157 -12 1106 -12ZM1136 86Q1177 86 1206 101Q1236 117 1253 146Q1269 175 1269 215V243L1138 216Q1099 208 1080 191Q1062 174 1062 147Q1062 118 1081 102Q1100 86 1136 86ZM1508 -150V535H1641L1644 421L1631 427Q1651 485 1696 516Q1742 547 1802 547Q1878 547 1928 509Q1978 472 2003 409Q2029 345 2029 267Q2029 190 2003 127Q1978 63 1927 26Q1877 -12 1801 -12Q1762 -12 1727 2Q1693 16 1669 42Q1644 68 1634 104L1646 113V-150ZM1766 97Q1822 97 1854 142Q1886 188 1886 267Q1886 347 1854 393Q1822 438 1766 438Q1729 438 1702 419Q1675 400 1661 362Q1646 324 1646 267Q1646 211 1660 173Q1675 135 1702 116Q1729 97 1766 97Z"/></svg>
