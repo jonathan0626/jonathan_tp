@@ -1,0 +1,10 @@
+*.cfg
+*.zip
+*.rar
+*.bak
+*.log
+.env
+.env.*
+Thumbs.db
+.DS_Store
+node_modules/
