@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https:; img-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+  <title>空間穿梭</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="model.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <aside id="hint" hidden><kbd>E</kbd><span id="prompt"></span></aside>
+  <main id="panel" hidden aria-labelledby="title">
+    <header>
+      <svg class="symbol" viewBox="0 0 32 30" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
+        <ellipse cx="14" cy="15" rx="9" ry="13" transform="rotate(25 14 15)"/>
+        <path d="M2 15h18m-5-5 5 5-5 5M24 6l3 3m-2 6h5m-10 9 4-3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <h1 id="title"></h1>
+      <button id="close" aria-label="關閉"><kbd>Esc</kbd><span aria-hidden="true">×</span></button>
+    </header>
+    <div id="body"></div>
+    <div id="status" role="status" hidden></div>
+    <footer></footer>
+    <dialog aria-labelledby="confirm-title">
+      <h2 id="confirm-title">移出限制區域</h2>
+      <p id="confirm-text"></p>
+      <div class="actions">
+        <button id="cancel">取消</button>
+        <button id="eject">確認移出</button>
+      </div>
+    </dialog>
+  </main>
+</body>
+</html>
