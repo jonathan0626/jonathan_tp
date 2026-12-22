@@ -15,6 +15,7 @@ local function client()
     local c = setmetatable({
         now = 0, source = 65535, loaded = true, foot = true, focused = false,
         replies = {}, messages = {}, events = events, vector3 = vector3,
+        signals = {}, frozen = false, freezeCount = 0, rider = 7,
         position = vector3(0, 0, 0), scans = 0, blips = 0, removed = 0, faded = false,
     }, {__index = _G})
     local function ignore() end
@@ -40,7 +41,7 @@ local function client()
     c.IsNuiFocused = function() return c.focused end
     c.SetNuiFocus = function(mouse, keys) assert(mouse == keys) c.focused = mouse end
     c.SendNUIMessage = function(msg) c.messages[#c.messages + 1] = msg end
-    c.PlayerPedId = function() return 7 end
+    c.PlayerPedId = function() return c.rider end
     c.DoesEntityExist = function(id) return id == 7 end
     c.IsEntityDead = function() return false end
     c.IsPedOnFoot = function() return c.foot end
@@ -53,6 +54,18 @@ local function client()
     c.DoesBlipExist = function(id) return id > 0 end
     c.RemoveBlip = function() c.removed = c.removed + 1 end
     c.RequestCollisionAtCoord = function(x) c.collision = x end
+    c.TriggerServerEvent = function(event, ticket, phase)
+        assert(event == 'jonathan_tp:progress')
+        c.signals[#c.signals+1] = phase .. ':' .. ticket
+    end
+    c.IsEntityPositionFrozen = function() return c.frozen end
+    c.FreezeEntityPosition = function(id, state)
+        assert(id == 7)
+        c.freezeCount = c.freezeCount + 1
+        c.frozen = state
+    end
+    c.HasCollisionLoadedAroundEntity = function() return c.loadedCollision end
+    c.IsEntityWaitingForWorldCollision = function() return c.waitingCollision end
     c.IsPedUsingScenario = function() return c.sitting end
     c.IsPedUsingAnyScenario = c.IsPedUsingScenario
     c.TaskStartScenarioInPlace = function() c.sitting = true end
@@ -112,21 +125,47 @@ do
     eq(req.payload.session, v.id, 'departure correlation')
     c.nui('ready')
     eq(c.last().travel, true, 'pending travel survives reload')
-    c.net('depart', 3, c.position, v.id + 1)
+    c.net('depart', 3, c.position, v.id + 1, 44)
     eq(c.collision, nil, 'stale departure')
-    c.net('depart', 3, c.position, v.id)
-    eq(c.collision, c.position.x, 'preload geometry')
-    eq(c.focused, false, 'release focus')
+    local target = c.Config.Teleports[2].from.coords
+    c.net('depart', 3, target, v.id, 45)
+    eq(c.collision, target.x, 'preload geometry')
+    eq(c.focused, true, 'keep cancellation available')
     eq(c.sitting, true, 'departure animation')
     eq(c.last().action, 'depart', 'countdown')
     c.nui('ready')
     eq(c.last().action, 'depart', 'replay countdown on reload')
     eq(c.messages[#c.messages-1].travel, true, 'travelling view remains locked')
-    eq(c.focused, false, 'reload cannot reclaim focus in transit')
-    c.advance(2600)
+    eq(c.focused, true, 'reload still allows cancellation')
+    c.advance(2999)
+    eq(#c.signals, 0, 'no early handoff')
+    c.advance(1)
+    eq(c.signals[1], 'ready:45', 'departure ticket')
+    eq(c.focused, false, 'release focus before crossing')
+    eq(c.frozen, true, 'hold position while streaming')
     eq(c.faded, true, 'fade near arrival')
     eq(c.sitting, false, 'scenario ended')
+    c.nui('ready')
+    eq(c.last().crossing, true, 'reload preserves loading state')
+    eq(c.nui('close', v), false, 'no cancellation after handoff')
+    c.loadedCollision = true
+    c.net('arriving', 44)
+    c.net('arriving', 45)
+    c.advance(100)
+    eq(#c.signals, 1, 'origin is not a loaded destination')
+    c.position, c.loadedCollision = target, false
+    c.advance(100)
+    eq(#c.signals, 1, 'wait for local geometry')
+    c.loadedCollision, c.waitingCollision = true, true
+    c.advance(100)
+    eq(#c.signals, 1, 'wait for world collision')
+    c.waitingCollision = false
+    c.advance(100)
+    eq(c.signals[2], 'loaded:45', 'report actual arrival')
+    c.net('arriving', 45)
+    eq(#c.signals, 2, 'no repeated acknowledgements')
     req.answer({ok = true, message = 'arrived'})
+    eq(c.frozen, false, 'released on success')
     eq(c.faded, false, 'screen restored')
     eq(c.effect, false, 'effect stopped')
     eq(c.notice, 'arrived', 'server result')
@@ -163,19 +202,52 @@ do
     trip.destination = 3
     eq(c.nui('submit', trip), true, 'valid destination')
     eq(c.replies[2].payload.destination, 3, 'one-based index')
-    c.net('depart', 5, c.position, v.id)
-    c.advance(4700)
+    c.net('depart', 5, c.position, v.id, 11)
+    c.advance(5000)
     eq(c.faded, true, 'item fade')
     c.advance(2200)
     eq(c.faded, false, 'fade deadline')
     c.advance(9000)
     eq(c.last().action, 'hide', 'server timeout')
+    eq(c.frozen, false, 'timeout releases player')
     c.net('item', 1)
     local fresh = c.last()
     c.replies[2].answer({ok=true})
     eq(c.last(), fresh, 'late response ignored')
     c.advance(5000)
     eq(c.last().action, 'hide', 'render timeout')
+end
+
+for _, cause in ipairs({'cancel','stop','logout','ped','failed','external'}) do
+    local c = client()
+    c.net('item', 1)
+    local v = c.last()
+    c.nui('rendered', v)
+    c.nui('submit', {id = v.id, action = 'travel', destination = 1})
+    c.net('depart', 5, c.position, v.id, 34)
+    c.advance(4999)
+    if cause == 'cancel' then
+        eq(c.nui('close', {id = v.id + 1}), false, 'ignore stale menu close')
+        eq(c.nui('close', v), true, 'cancel before handoff')
+    elseif cause == 'ped' then c.rider = 8
+    elseif cause == 'external' then c.frozen = true end
+    c.advance(1)
+    if cause == 'cancel' or cause == 'ped' then
+        eq(c.signals[1], 'cancel:34', 'cancelled before crossing')
+        eq(c.freezeCount, 0, 'cancel leaves player in control')
+    else
+        c.net('arriving', 34)
+        if cause == 'stop' then c.events.onClientResourceStop('jonathan_tp')
+        elseif cause == 'logout' then c.events['esx:onPlayerLogout']()
+        else c.replies[1].answer({ok=false}) end
+    end
+    c.loadedCollision = true
+    c.advance(20000)
+    eq(#c.signals, 1, 'no late updates on ' .. cause)
+    eq(c.frozen, cause == 'external', 'release only own freeze on ' .. cause)
+    eq(c.focused, false, 'release focus on ' .. cause)
+    eq(c.faded, false, 'restore screen on ' .. cause)
+    eq(c.last().action, 'hide', 'dismiss on ' .. cause)
 end
 
 do

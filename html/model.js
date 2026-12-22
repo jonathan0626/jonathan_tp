@@ -75,9 +75,15 @@ const Travel = (() => {
   }
 
   function update(view,m) {
-    if (!view || view.id !== m?.id || view.departing) return false;
+    if (!view || view.id !== m?.id || view.crossing) return false;
+    if (view.departing) {
+      if (m.action !== 'crossing') return false;
+      view.crossing = true;
+      return true;
+    }
     if (m.action === 'depart' && view.pending === 'travel') {
       view.departing = true;
+      view.crossing = m.crossing === true;
       return true;
     }
     if (m.action !== 'zones' || !['zones','eject','roster'].includes(view.pending)) return false;
@@ -97,6 +103,10 @@ const Travel = (() => {
     return view.selected;
   }
 
-  return {list,begin,payload,update,step};
+  function canClose(view) {
+    return !!view && (view.pending !== 'travel' || (view.departing === true && !view.crossing));
+  }
+
+  return {list,begin,payload,update,step,canClose};
 })();
 if (typeof module !== 'undefined') module.exports = Travel;
