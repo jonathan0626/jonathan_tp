@@ -22,6 +22,7 @@ local function fixture()
         f.handlers[event] = f.handlers[event] or {}
         table.insert(f.handlers[event], fn)
     end
+    f.RegisterNetEvent = f.AddEventHandler
     f.fire = function(event, id, ...)
         f.source = id
         for _, fn in ipairs(f.handlers[event]) do fn(...) end
@@ -44,7 +45,15 @@ local function fixture()
         if not f.ignoreMove then ped.pos = vec(x, y, z) end
     end
     f.SetEntityHeading = function(ped, heading) ped.heading = heading end
-    f.TriggerClientEvent = function(...) f.outbound[#f.outbound + 1] = {...} end
+    f.TriggerClientEvent = function(event, id, ...)
+        f.outbound[#f.outbound + 1] = {event, id, ...}
+        if f.manual then return end
+        if event == 'jonathan_tp:depart' then
+            f.fire('jonathan_tp:progress', id, select(4,...), 'ready')
+        elseif event == 'jonathan_tp:arriving' then
+            f.fire('jonathan_tp:progress', id, (...), 'loaded')
+        end
+    end
     f.ESX.RegisterServerCallback = function(name, fn)
         assert(name == 'jonathan_tp:request')
         f.callback = fn
@@ -110,6 +119,91 @@ local graduation = { gate = 1, side = 'from', session = 7 }
 local outbound = { gate = 2, side = 'from', session = 8 }
 local inbound = { gate = 2, side = 'to', session = 9 }
 local device = { item = 1, destination = 1, session = 10 }
+
+do
+    local f = fixture()
+    local p, key, gate = f.p, f.link.requiredItem, f.link.from.coords
+    p.ped.pos, p.items[key], f.manual = gate, 20, true
+    local function signal(ticket, phase, id) f.fire('jonathan_tp:progress', id or 1, ticket, phase) end
+    local silent = f.request('travel', outbound)
+    eq(silent.ok, false, 'no client confirmation')
+    eq(f.moves, 0, 'missing departure leaves player in place')
+    local old = f.outbound[1][6]
+    local cancelled = f.request('travel', outbound, function(step)
+        if step == 1 then
+            local ticket = f.outbound[2][6]
+            signal(old, 'ready')
+            signal(ticket, 'ready', 2)
+            signal(ticket, 'cancel')
+            signal(ticket, 'ready')
+        end
+    end)
+    eq(cancelled.message, '已取消傳送。', 'only this player can cancel this departure')
+    eq(f.moves, 0, 'cancelled before moving')
+    local timedOut = f.request('travel', outbound, function(step)
+        if step == 1 then
+            local ticket = f.outbound[3][6]
+            signal(ticket, 'ready')
+            signal(ticket, 'loaded')
+        end
+    end)
+    eq(timedOut.ok, false, 'premature loading acknowledgement ignored')
+    eq(f.moves, 2, 'missing collision result triggers rollback')
+    eq(p.ped.pos.x, gate.x, 'restored departure position')
+    eq(p.ped.heading, 23, 'restored heading')
+    eq(p.debits, 0, 'no charge for cancellation or timeout')
+
+    local ticket, arrivals = nil, 0
+    f.now = 0xffffffff - 2000
+    local result = f.request('travel', outbound, function(step)
+        if step == 1 then
+            ticket = f.outbound[#f.outbound][6]
+            signal(ticket, 'ready')
+        end
+        f.now = f.now & 0xffffffff
+        if f.moves == 2 then return end
+        eq(step > 30, true, 'server enforces full countdown across timer wrap')
+        arrivals = arrivals + 1
+        eq(p.debits, 0, 'loading never charges')
+        if arrivals == 1 then
+            signal(old, 'loaded')
+            signal(ticket, 'loaded', 2)
+        elseif arrivals == 3 then
+            signal(ticket, 'loaded')
+            signal(ticket, 'loaded')
+        end
+    end)
+    eq(arrivals, 3, 'waited for matching load')
+    eq(result.ok, true, 'loaded after a delay')
+    eq(p.debits, 1, 'charged once')
+    eq(p.items[key], 10, 'exact fare')
+end
+
+for _, interruption in ipairs({'stop', 'disconnect', 'lost job', 'lost fare', 'new bucket'}) do
+    local f = fixture()
+    local p, gate, key = f.p, f.link.from.coords, f.link.requiredItem
+    p.ped.pos, p.items[key] = gate, 10
+    f.link.requiredJob = {name = 'unemployed', grade = 0}
+    local reply = f.request('travel', outbound, function()
+        if f.moves ~= 1 then return end
+        if interruption == 'stop' then f.fire('onResourceStop', 1, 'jonathan_tp')
+        elseif interruption == 'disconnect' then
+            f.fire('playerDropped', 1)
+            f.add(1, vec(500))
+        elseif interruption == 'lost job' then p.setJob('other', 1)
+        elseif interruption == 'lost fare' then p.items[key] = 0
+        else p.bucket = 9 end
+    end)
+    eq(p.debits, 0, 'no charge after ' .. interruption)
+    if interruption == 'disconnect' then
+        eq(reply, nil, 'no reply to replacement')
+        eq(f.players[1].ped.pos.x, 500, 'never move a reused player ID')
+    elseif interruption == 'new bucket' then
+        eq(f.moves, 1, 'no rollback across buckets')
+    else
+        eq(p.ped.pos.x, gate.x, 'return to departure after ' .. interruption)
+    end
+end
 
 do
     local f = fixture()

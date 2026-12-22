@@ -188,6 +188,23 @@ test('roster failures allow a retry without opening the list', () => {
   assert.deepEqual(Travel.payload(view, 'roster'), { id: 14, action: 'roster' });
 });
 
+test('only the active countdown allows cancellation, including after a panel reload', () => {
+  const view = portable();
+  assert.equal(Travel.canClose(view), true);
+  view.pending = 'travel';
+  assert.equal(Travel.canClose(view), false);
+  assert.equal(Travel.update(view, {action:'crossing', id:14}), false);
+  assert.equal(Travel.update(view, {action:'depart', id:14}), true);
+  assert.equal(Travel.canClose(view), true);
+  assert.equal(Travel.update(view, {action:'crossing', id:10}), false);
+  assert.equal(Travel.update(view, {action:'crossing', id:14}), true);
+  assert.equal(Travel.canClose(view), false);
+  assert.equal(Travel.update(view, {action:'depart', id:14}), false);
+  const reload = Travel.begin({id:14, mode:'gate', gate, side:'from', travel:true});
+  assert.equal(Travel.update(reload, {action:'depart', id:14, crossing:true}), true);
+  assert.equal(Travel.canClose(reload), false);
+});
+
 test('reloading a travel view during confirmation preserves the pending lock', () => {
   const view = Travel.begin({ mode: 'gate', gate, side: 'from', id: 30, travel: true });
   assert.equal(view.pending, 'travel');

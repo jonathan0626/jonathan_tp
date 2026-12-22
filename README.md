@@ -34,6 +34,8 @@ ensure jonathan_tp
 
 **Upgrading from v1?** Replace the old resource files together and transfer your zone names, pass keys and exempt jobs into the new configuration. The old client-supplied teleport events have been retired. Custom jobs that bypass the island job check now live in `Config.AllowedJobs`.
 
+**Updating an existing installation?** Restart the full resource with the client, server and NUI from the same revision. The server now waits for a departure confirmation from the client. Older clients time out before moving. Existing v2 route settings still work.
+
 ## Routes
 
 | Entry | Default behavior |
@@ -44,7 +46,10 @@ ensure jonathan_tp
 
 The starter route requires **both grades** to exist. The server checks the `money` inventory entry first and uses the ESX cash balance when that entry is absent. Change the weights in `to.locations` with positive integers. The server makes the draw.
 
-Use <kbd>↑</kbd> and <kbd>↓</kbd> to select a destination, **確認傳送** to travel and <kbd>Esc</kbd> to return or close. Stay on foot and within the gate radius until departure.
+Use <kbd>↑</kbd> and <kbd>↓</kbd> to select a destination and **確認傳送** to start the countdown. Stay on foot and within the gate radius until departure.
+
+- **準備出發** · Press <kbd>Esc</kbd> or select **取消傳送** to cancel without spending a fare.
+- **載入目的地** · The crossing has started. The cancel button disappears and movement pauses while the map loads.
 
 <details>
 <summary>Preview the starter gate and its requirements</summary>
@@ -69,7 +74,10 @@ The server gives unauthorized players five seconds to leave. Stepping outside or
 
 1. [The client](./client.lua) detects the nearest gate, displays its terms and submits the route index and direction or device selection.
 2. [Access rules](./server/access.lua) resolve the destination, cost and job from server configuration. [The server](./server.lua) checks the character, bucket, proximity and inventory before and after the countdown.
-3. The server checks arrival before charging the player or changing their job. A failed crossing attempts to restore the original position. The interface never retries a paid request automatically.
+3. The server waits for the full countdown and a matching trip confirmation. If no confirmation arrives within two more seconds, the player stays at the gate.
+4. After moving the character, the server allows four seconds for the client to report loaded collision at the destination. OneSync must independently place the character within four metres. The server rechecks access before charging the fare or changing the job.
+
+A failed crossing attempts to restore the original position and heading only for the same character, ped and routing bucket. A lost reply releases the controls after a timeout. Check your location and balance before trying again. The interface never retries a paid request automatically.
 
 ## Verify
 
@@ -80,7 +88,7 @@ lua5.4 tests/run.lua
 node --test tests/nui.test.cjs
 ```
 
-The tests simulate the game and inventory APIs. On a staging server, check both directions, verify that one crossing spends exactly ten units and try leaving a restricted area before the grace period expires. Test the instructor and admin views with separate characters.
+The tests simulate the game and inventory APIs. They cover cancellation, delayed map loading, stale replies, disconnects and resource stops. On a staging server, cancel a trip, try both directions and verify that only completed crossings spend ten units each. Check slow-streaming map areas, then test restricted zones and the instructor and admin views with separate characters.
 
 <p align="center">
   <a href="https://github.com/jonathan0626#fivem-scripts"><picture><source media="(max-width: 720px)" srcset="./docs/images/j-tech/all-mobile.svg"><img width="100%" src="./docs/images/j-tech/all.svg" alt="J-Tech Scripts — All 12 FiveM scripts"></picture></a><br>

@@ -44,6 +44,7 @@ local function close()
     if not v then return end
     view = nil
     releaseFocus(v)
+    if v.frozen and DoesEntityExist(v.rider) then FreezeEntityPosition(v.rider, false) end
     restoreScreen(v)
     endAnimation(v)
     if v.effect then AnimpostfxStop(v.effect) end
@@ -58,7 +59,8 @@ local function render(v)
     })
     if v.departed then
         local elapsed = (GetGameTimer() - v.departed) & 0xffffffff
-        SendNUIMessage({ action = 'depart', id = v.id, duration = math.max(0, v.duration - elapsed / 1000) })
+        SendNUIMessage({ action = 'depart', id = v.id, duration = math.max(0, v.duration - elapsed / 1000),
+            crossing = v.crossing == true })
     end
 end
 
@@ -89,6 +91,7 @@ local function request(v, action, payload)
     local ticket = { action = action }
     v.pending = ticket
     v.travel = action == 'travel'
+    if v.travel then v.rider = PlayerPedId() end
     local function finish(reply)
         if view ~= v or v.pending ~= ticket then return end
         v.pending = nil
@@ -130,8 +133,11 @@ RegisterNUICallback('rendered', function(data, cb)
 end)
 
 RegisterNUICallback('close', function(data, cb)
-    local valid = view and data.id == view.id and not view.travel
-    if valid then close() end
+    local valid = view and data.id == view.id and (not view.travel or (view.ticket and not view.crossing))
+    if valid then
+        if view.travel then TriggerServerEvent('jonathan_tp:progress', view.ticket, 'cancel') end
+        close()
+    end
     cb({ ok = valid or false })
 end)
 
@@ -185,11 +191,15 @@ RegisterNetEvent('jonathan_tp:waypoint', function(index)
     ESX.ShowNotification('已設定導航：' .. zone.name)
 end)
 
-RegisterNetEvent('jonathan_tp:depart', function(seconds, coords, session)
+RegisterNetEvent('jonathan_tp:depart', function(seconds, coords, session, ticket)
     local v = view
-    if source ~= 65535 or not v or v.id ~= session or not v.travel or v.departed then return end
+    if source ~= 65535 or not v or v.id ~= session or not v.travel or v.departed or not positive(ticket) then return end
+    if PlayerPedId() ~= v.rider or not ESX.IsPlayerLoaded() then
+        TriggerServerEvent('jonathan_tp:progress', ticket, 'cancel')
+        return close()
+    end
+    v.ticket, v.target = ticket, vector3(coords.x, coords.y, coords.z)
     v.duration, v.departed = seconds, GetGameTimer()
-    releaseFocus(v)
     SendNUIMessage({ action = 'depart', id = v.id, duration = seconds })
     RequestCollisionAtCoord(coords.x, coords.y, coords.z)
     if v.gate and Config.SitAnimation and onFoot() and not IsPedUsingAnyScenario(PlayerPedId()) then
@@ -197,10 +207,23 @@ RegisterNetEvent('jonathan_tp:depart', function(seconds, coords, session)
         TaskStartScenarioInPlace(v.ped, Config.SitAnimation, seconds * 1000, true)
     end
 
-    -- Keep the countdown visible. Fade only for the last part of the crossing.
-    SetTimeout(math.max(0, seconds * 1000 - 420), function()
+    -- The player can cancel up to this transition. Closing the view invalidates
+    -- this timer, even if the cancellation message never reaches the server.
+    SetTimeout(seconds * 1000, function()
         if view ~= v then return end
+        if PlayerPedId() ~= v.rider or not ESX.IsPlayerLoaded() or not DoesEntityExist(v.rider)
+            or IsEntityDead(v.rider) then
+            TriggerServerEvent('jonathan_tp:progress', ticket, 'cancel')
+            return close()
+        end
+        v.crossing = true
+        releaseFocus(v)
         endAnimation(v)
+        SendNUIMessage({ action = 'crossing', id = v.id })
+        if not IsEntityPositionFrozen(v.rider) then
+            FreezeEntityPosition(v.rider, true)
+            v.frozen = true
+        end
         RequestCollisionAtCoord(coords.x, coords.y, coords.z)
         if Config.SoundEffect then PlaySoundFrontend(-1, Config.SoundEffect, Config.SoundSet, false) end
         if Config.ScreenEffect and not AnimpostfxIsRunning(Config.ScreenEffect) then
@@ -212,7 +235,27 @@ RegisterNetEvent('jonathan_tp:depart', function(seconds, coords, session)
             DoScreenFadeOut(280)
             SetTimeout(2200, function() restoreScreen(v) end)
         end
+        TriggerServerEvent('jonathan_tp:progress', ticket, 'ready')
     end)
+end)
+
+RegisterNetEvent('jonathan_tp:arriving', function(ticket)
+    local v = view
+    if source ~= 65535 or not v or not v.crossing or ticket ~= v.ticket or v.loading then return end
+    v.loading = true
+    local function check()
+        if view ~= v or PlayerPedId() ~= v.rider or not DoesEntityExist(v.rider) then return end
+        local to = v.target
+        RequestCollisionAtCoord(to.x, to.y, to.z)
+        if #(GetEntityCoords(v.rider) - to) <= 4.0 and HasCollisionLoadedAroundEntity(v.rider)
+            and not IsEntityWaitingForWorldCollision(v.rider) then
+            TriggerServerEvent('jonathan_tp:progress', ticket, 'loaded')
+        else
+            SetTimeout(100, check)
+        end
+    end
+    -- Give streaming a tick to invalidate the previous area's collision state.
+    SetTimeout(100, check)
 end)
 
 local function addGate(index, route, side)

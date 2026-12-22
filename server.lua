@@ -1,5 +1,6 @@
 local access = TeleportAccess
 local pending, recent = {}, {}
+local serial = GetGameTimer() & 0x7fffffff
 
 local function reject(message)
     return { ok = false, message = message }
@@ -51,6 +52,33 @@ local function rollback(trip)
     end
 end
 
+-- A reply can only advance the sender's active trip, never set its terms.
+-- Delayed replies from a closed menu cannot authorize another crossing.
+RegisterNetEvent('jonathan_tp:progress', function(ticket, phase)
+    local trip = pending[source]
+    if not trip or not trip.ticket or trip.ticket ~= ticket then return end
+    if trip.phase == 'countdown' and (phase == 'ready' or phase == 'cancel') then
+        trip.phase = phase
+    elseif trip.phase == 'moving' and phase == 'loaded' then
+        trip.phase = 'loaded'
+    end
+end)
+
+local function countdown(trip, route, session)
+    serial = serial % 0x7fffffff + 1
+    trip.ticket, trip.phase = serial, 'countdown'
+    local start, duration = GetGameTimer(), route.seconds * 1000
+    TriggerClientEvent('jonathan_tp:depart', trip.id, route.seconds, route.target.coords, session, trip.ticket)
+    while pending[trip.id] == trip do
+        if trip.phase == 'cancel' then return '已取消傳送。' end
+        local elapsed = (GetGameTimer() - start) & 0xffffffff
+        if elapsed > duration + 2000 then return '出發確認逾時，已取消傳送。' end
+        if elapsed >= duration and trip.phase == 'ready' then return end
+        Wait(100)
+    end
+    return '角色狀態已變更。'
+end
+
 local function travel(trip, args)
     local id, player = trip.id, trip.player
     local route = access.route(args)
@@ -64,18 +92,22 @@ local function travel(trip, args)
     if denied then return reject(denied) end
 
     local to = route.target.coords
-    TriggerClientEvent('jonathan_tp:depart', id, route.seconds, to, args.session)
-    Wait(route.seconds * 1000)
+    denied = countdown(trip, route, args.session)
+    if denied then return reject(denied) end
     if not current(trip) then return reject('角色狀態已變更。') end
     denied = access.denied(id, trip.player, ped, route)
     if denied then return reject(denied) end
 
     trip.origin, trip.heading = GetEntityCoords(ped), GetEntityHeading(ped)
+    trip.phase = 'moving'
     SetEntityCoords(ped, to.x, to.y, to.z, false, false, false, false)
-    for _ = 1, 25 do
+    TriggerClientEvent('jonathan_tp:arriving', id, trip.ticket)
+    local moved = GetGameTimer()
+    while true do
         Wait(100)
+        if ((GetGameTimer() - moved) & 0xffffffff) > 4000 then break end
         if not current(trip) then return reject('角色狀態已變更。') end
-        if access.near(GetEntityCoords(ped), to, 4.0) then
+        if trip.phase == 'loaded' and access.near(GetEntityCoords(ped), to, 4.0) then
             denied = access.denied(id, trip.player, ped, route, true)
             if denied then return reject(denied) end
             SetEntityHeading(ped, route.target.heading or 0.0)
@@ -92,7 +124,7 @@ local function travel(trip, args)
             return {ok = true, message = '已抵達' .. (route.target.name or '目的地') .. '。'}
         end
     end
-    return reject('無法確認抵達，已取消傳送。')
+    return reject('目的地載入或抵達確認逾時，已取消傳送。')
 end
 
 local function request(trip, action, args)

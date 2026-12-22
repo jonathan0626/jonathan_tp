@@ -93,7 +93,7 @@ async function submit(action, player) {
 }
 
 function close() {
-  if (!current || current.pending === 'travel') return;
+  if (!Travel.canClose(current)) return;
   if (dialog.open) return dialog.close();
   if (current.showRoster && !current.pending) {
     current.showRoster = false;
@@ -103,7 +103,7 @@ function close() {
   }
   const view = current;
   post('close',{id:view.id}).catch(() => {
-    if (current === view) note('無法關閉，請再試一次。');
+    if (current === view && Travel.canClose(view)) note('無法關閉，請再試一次。');
   });
 }
 
@@ -211,20 +211,34 @@ function render() {
 }
 
 function depart(duration) {
+  clearTimeout(tick);
   const seconds = Number.isFinite(duration) ? Math.max(duration,0) : current.duration;
   const deadline = performance.now() + seconds * 1000;
   const clock = node('strong','remaining');
-  const fill = node('div','fill');
   const image = node('img','depart-art');
   image.src = 'portal.webp';
   image.alt = '';
-  body.replaceChildren(node('section','depart',image,node('h2','','傳送中'),clock,node('div','track',fill)));
+  body.inert = false;
+  body.scrollTop = 0;
+  panel.setAttribute('aria-busy','false');
   footer.replaceChildren();
   panel.classList.add('travel');
-  fill.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:seconds*1000,fill:'forwards'});
+  note('');
+  if (current.crossing) {
+    const loading = node('section','depart',image,node('h2','','載入目的地'),node('p','remaining','確認抵達後才會結算'));
+    loading.setAttribute('role','status');
+    body.replaceChildren(loading);
+    return;
+  }
+  const fill = node('div','fill');
+  const cancel = button('取消傳送','plain',close);
+  cancel.append(node('kbd','','Esc'));
+  body.replaceChildren(node('section','depart',image,node('h2','','準備出發'),clock,node('div','track',fill),cancel));
+  const start = Math.max(0,1 - seconds / (current.duration || seconds || 1));
+  fill.animate([{transform:'scaleX(' + start + ')'},{transform:'scaleX(1)'}],{duration:seconds*1000,fill:'forwards'});
   const update = () => {
     const left = Math.ceil((deadline - performance.now()) / 1000);
-    clock.textContent = left > 0 ? left + ' 秒' : '即將抵達';
+    clock.textContent = left > 0 ? left + ' 秒' : '確認出發中';
     if (left > 0) tick = setTimeout(update,250);
   };
   update();
@@ -263,7 +277,7 @@ window.addEventListener('message',({data:m}) => {
       if (current === next) note('連線失敗，請重新開啟。');
     });
   } else if (Travel.update(current,m)) {
-    if (m.action === 'depart') return depart(m.duration);
+    if (m.action === 'depart' || m.action === 'crossing') return depart(m.duration);
     render();
     note(m.message,m.ok);
   }
