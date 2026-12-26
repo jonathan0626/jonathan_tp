@@ -215,6 +215,30 @@ test('reloading a travel view during confirmation preserves the pending lock', (
   assert.deepEqual(Travel.payload(fresh, 'travel'), { id: 31, action: 'travel' });
 });
 
+test('reloading a paid trip shows the submitted destination without permitting another choice', () => {
+  const item = {destinations: portable().choices};
+  const snapshot = {id: 52, mode: 'item', item, travel: true, destination: 3};
+  const view = Travel.begin(snapshot);
+  assert.equal(view.choices[view.selected - 1].name, '市區營地');
+  assert.equal(Travel.step(view, 1), undefined);
+  assert.equal(Travel.payload(view, 'travel'), undefined);
+  for (const destination of [...invalidIds, 4]) {
+    assert.equal(Travel.begin({...snapshot, destination}).selected, 1);
+  }
+  assert.equal(Travel.begin({...snapshot, travel: false}).selected, 1);
+});
+
+test('refreshing a reordered roster keeps the same zone and verifies its current players', () => {
+  const view = admin();
+  view.tab = 1;
+  view.pending = 'zones';
+  const zones = [view.zones[1], view.zones[0]];
+  assert.equal(Travel.update(view, {id: view.id, action: 'zones', zones}), true);
+  assert.equal(view.tab, 0);
+  assert.equal(Travel.payload(view, 'eject', 31).zone, 9);
+  assert.equal(Travel.payload(view, 'eject', 12), undefined);
+});
+
 test('a restored zone or instructor request accepts only the matching response', () => {
   const item = { destinations: [{ name: 'Island' }], rosterZone: 1 };
   for (const pending of ['zones', 'eject', 'roster']) {

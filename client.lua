@@ -54,7 +54,7 @@ end
 local function render(v)
     SendNUIMessage({
         action = 'view', id = v.id, mode = v.mode, index = v.index, side = v.side,
-        gate = v.gate, item = v.item, duration = v.duration, zones = v.zones,
+        gate = v.gate, item = v.item, duration = v.duration, zones = v.zones, destination = v.destination,
         travel = v.travel == true, pending = v.pending and v.pending.action,
     })
     if v.departed then
@@ -91,7 +91,11 @@ local function request(v, action, payload)
     local ticket = { action = action }
     v.pending = ticket
     v.travel = action == 'travel'
-    if v.travel then v.rider = PlayerPedId() end
+    if v.travel then
+        v.rider = PlayerPedId()
+        -- A document reload may happen between confirming a paid route and departure.
+        v.destination = payload.destination
+    end
     local function finish(reply)
         if view ~= v or v.pending ~= ticket then return end
         v.pending = nil

@@ -42,6 +42,9 @@ const Travel = (() => {
       const item = m.item;
       if (!list(item?.destinations).length) return;
       view.choices = item.destinations;
+      if (m.travel === true && isIndex(m.destination) && view.choices[m.destination - 1]) {
+        view.selected = m.destination;
+      }
       view.roster = !!item.rosterZone;
       view.title = item.displayName || '隨身傳送器';
       view.consume = item.consumeItem === true;
@@ -89,8 +92,10 @@ const Travel = (() => {
     if (m.action !== 'zones' || !['zones','eject','roster'].includes(view.pending)) return false;
     view.pending = null;
     if (m.ok !== false) {
+      const previous = view.zones[view.tab]?.id;
       view.zones = list(m.zones);
-      if (!view.zones[view.tab]) view.tab = 0;
+      const tab = isIndex(previous) ? view.zones.findIndex(zone => zone?.id === previous) : -1;
+      view.tab = tab < 0 ? 0 : tab;
       view.showRoster = view.mode === 'item';
     }
     return true;

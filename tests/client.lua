@@ -202,6 +202,10 @@ do
     trip.destination = 3
     eq(c.nui('submit', trip), true, 'valid destination')
     eq(c.replies[2].payload.destination, 3, 'one-based index')
+    c.nui('ready')
+    eq(c.last().destination, 3, 'a reload retains the paid destination during confirmation')
+    eq(c.last().travel, true, 'the restored choice remains locked')
+    eq(#c.replies, 2, 'a reload never submits the trip again')
     c.net('depart', 5, c.position, v.id, 11)
     c.advance(5000)
     eq(c.faded, true, 'item fade')
@@ -212,6 +216,7 @@ do
     eq(c.frozen, false, 'timeout releases player')
     c.net('item', 1)
     local fresh = c.last()
+    eq(fresh.destination, nil, 'the next item opens without a stale destination')
     c.replies[2].answer({ok=true})
     eq(c.last(), fresh, 'late response ignored')
     c.advance(5000)
